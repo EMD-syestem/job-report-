@@ -1,8 +1,14 @@
 /// ===================== LOGIN SECTION (GOOGLE SHEET) =====================
+const SHEET_API =
+  "https://script.google.com/macros/s/AKfycbyiK-XS0jw42Fjce7viEO5PFoVi4sieqsq0ouekpZKNQMhdj4IjZGKYaYPkbMOeuzNx8Q/exec";
 
-const SHEET_API = "https://script.google.com/macros/s/AKfycbxCexuEXCp4pRyrkMGMZUYL2PdKMjlRwmN9-ktburIICZ3CCj9wlO45ytTL5gQ26OY12g/exec";
 let users = [];
 let onlineInterval = null;
+let currentChatUser = null;
+let chatInterval = null;
+
+/* chat yang sedang dibuka */
+let openedChatEmail = null;
 
 
 // ===================== LOAD USER =====================
@@ -15,129 +21,405 @@ async function loadUsers() {
     console.error("Gagal load user:", err);
   }
 }
-
-
 // ===================== UPDATE STATUS =====================
 async function updateUserStatus(email, status, note = "") {
   try {
-    await fetch(SHEET_API, {
-      method: "POST",
-      body: JSON.stringify({
-        email,
-        status,
-        note
-      })
-    });
+    await fetch(
+      `${SHEET_API}?type=status&email=${encodeURIComponent(email)}&status=${encodeURIComponent(status)}&note=${encodeURIComponent(note)}`
+    );
   } catch (err) {
     console.error("Update status gagal:", err);
   }
 }
 
-
 // ===================== LOAD ONLINE USERS =====================
 async function loadOnlineUsers() {
   try {
-    const res = await fetch(SHEET_API);
-    const data = await res.json();
+    window.userCallback = function (data) {
+      const online = data.filter(
+        x => String(x.Status || "").toLowerCase() === "online"
+      );
 
-    const online = data.filter(
-      x => String(x.Status || "").toLowerCase() === "online"
-    );
+      const onlineUsersBox =
+        document.getElementById("onlineUsers");
 
-    const onlineUsersBox = document.getElementById("onlineUsers");
-    const onlineCount = document.getElementById("onlineCount");
+      const onlineCount =
+        document.getElementById("onlineCount");
 
-    if (!onlineUsersBox || !onlineCount) return;
+      if (!onlineUsersBox || !onlineCount) return;
 
-    onlineCount.textContent = online.length;
+      // update jumlah online
+      onlineCount.textContent = online.length;
 
-    onlineUsersBox.innerHTML = online.map(user => `
-      <div class="online-user"
-           onclick="openChat('${user.Email}', '${user.Nama}')">
+      // cek apakah chat yg sedang dibuka masih online
+      if (openedChatEmail) {
+        const stillOnline = online.some(
+          x => x.Email === openedChatEmail
+        );
 
-        <img src="${
-          user.Foto ||
-          "https://cdn-icons-png.flaticon.com/512/149/149071.png"
-        }">
+        // kalau user yg diajak chat offline → tutup chat
+        if (!stillOnline) {
+          closeChat(openedChatEmail);
+        }
+      }
 
-        <div class="online-user-info">
-          <div class="online-user-name">${user.Nama || "-"}</div>
-          <div class="online-user-loc">${user.Lokasi || "-"}</div>
-        </div>
+      // ==================================================
+      // JANGAN render ulang kalau chat sedang dibuka
+      // supaya textbox tidak hilang focus
+      // ==================================================
+      if (!openedChatEmail) {
+        onlineUsersBox.innerHTML = online.map(user => `
+          <div class="online-wrap">
 
-        <div class="online-dot"></div>
-      </div>
-    `).join("");
+            <div
+              class="online-user"
+              onclick="openChat('${user.Email}','${user.Nama}')"
+            >
+              <img src="${
+                user.Foto ||
+                "https://cdn-icons-png.flaticon.com/512/149/149071.png"
+              }">
+
+              <div class="online-user-info">
+                <div class="online-user-name">
+                  ${user.Nama || "-"}
+                </div>
+
+                <div class="online-user-loc">
+                  ${user.Lokasi || "-"}
+                </div>
+              </div>
+
+              <div class="online-dot"></div>
+            </div>
+
+            <div
+              id="chat-${user.Email}"
+              class="inline-chat hidden">
+            </div>
+
+          </div>
+        `).join("");
+      }
+
+      // ==================================================
+      // kalau chat sedang dibuka, update count saja
+      // tidak redraw DOM
+      // ==================================================
+      if (openedChatEmail) {
+        const activeUser = online.find(
+          x => x.Email === openedChatEmail
+        );
+
+        if (activeUser) {
+          const chatBox =
+            document.getElementById(
+              "chat-" + activeUser.Email
+            );
+
+          // kalau DOM chat belum ada → buat ulang
+          if (!chatBox) {
+            onlineUsersBox.innerHTML = online.map(user => `
+              <div class="online-wrap">
+
+                <div
+                  class="online-user"
+                  onclick="openChat('${user.Email}','${user.Nama}')"
+                >
+                  <img src="${
+                    user.Foto ||
+                    "https://cdn-icons-png.flaticon.com/512/149/149071.png"
+                  }">
+
+                  <div class="online-user-info">
+                    <div class="online-user-name">
+                      ${user.Nama || "-"}
+                    </div>
+
+                    <div class="online-user-loc">
+                      ${user.Lokasi || "-"}
+                    </div>
+                  </div>
+
+                  <div class="online-dot"></div>
+                </div>
+
+                <div
+                  id="chat-${user.Email}"
+                  class="inline-chat hidden">
+                </div>
+
+              </div>
+            `).join("");
+
+            openChat(
+              activeUser.Email,
+              activeUser.Nama,
+              true
+            );
+          }
+        }
+      }
+    };
+
+    const old =
+      document.getElementById("userJsonp");
+
+    if (old) old.remove();
+
+    const script =
+      document.createElement("script");
+
+    script.id = "userJsonp";
+
+    script.src =
+      `${SHEET_API}?callback=userCallback&t=${Date.now()}`;
+
+    document.body.appendChild(script);
 
   } catch (err) {
-    console.error("Load online user gagal:", err);
+    console.error(
+      "Load online user gagal:",
+      err
+    );
   }
 }
-let currentChatUser = null;
+// ===================== OPEN CHAT =====================
+function openChat(email, nama, reopen = false) {
+  // jika klik user yg sama, skip
+  if (!reopen && openedChatEmail === email) return;
 
-// buka chat saat klik user
-function openChat(email, nama) {
+  openedChatEmail = email;
   currentChatUser = email;
 
-  document.getElementById("chatPanel").classList.remove("hidden");
-  document.getElementById("chatWith").textContent = "Chat: " + nama;
+  // tutup panel lain TANPA hapus isi
+  document
+    .querySelectorAll(".inline-chat")
+    .forEach(el => {
+      if (el.id !== "chat-" + email) {
+        el.classList.add("hidden");
+      }
+    });
 
+  const chatBox =
+    document.getElementById("chat-" + email);
+
+  if (!chatBox) return;
+
+  chatBox.classList.remove("hidden");
+
+  // hanya buat panel kalau belum ada
+  if (!chatBox.innerHTML.trim()) {
+    chatBox.innerHTML = `
+      <div class="inline-chat-header">
+        <span>💬 ${nama}</span>
+
+        <button onclick="closeChat('${email}')">
+          ✖
+        </button>
+      </div>
+
+      <div
+        id="chatBox-${email}"
+        class="inline-chat-box">
+        <div class="chat-messages">
+        </div>
+        <textarea
+          id="chatInput-${email}"
+          class="chat-textarea"
+          placeholder="Ketik pesan..."
+          onkeydown="
+            if(event.key==='Enter'){
+              sendChat('${email}')
+            }
+          "
+        ></textarea>
+      </div>
+
+      <div class="inline-chat-input">
+        <input
+          id="chatInput-${email}"
+          type="text"
+          placeholder="Ketik pesan..."
+          onkeydown="
+            if(event.key==='Enter'){
+              sendChat('${email}')
+            }
+          "
+        >
+
+        <button onclick="sendChat('${email}')">
+          Kirim
+        </button>
+
+        <button onclick="closeChat('${email}')">
+          Batal
+        </button>
+
+        <button onclick="clearChat('${email}')">
+          Hapus
+        </button>
+      </div>
+    `;
+  }
+
+  // fokus ke textbox
+  setTimeout(() => {
+    const input =
+      document.getElementById(
+        "chatInput-" + email
+      );
+
+    if (input) input.focus();
+  }, 100);
+
+  // load chat
   loadChat();
+
+  // auto refresh
+  if (chatInterval) clearInterval(chatInterval);
+
+  chatInterval =
+    setInterval(loadChat, 3000);
 }
 
-// tutup chat
-function closeChat() {
-  console.log("CLICK CLOSE");
-  document.getElementById("chatPanel").classList.add("hidden");
-}
-async function loadChat() {
-  try {
-    const res = await fetch(SHEET_API + "?type=chat");
-    const data = await res.json();
+// ===================== CLOSE CHAT =====================
+function closeChat(email) {
+  openedChatEmail = null;
+  currentChatUser = null;
 
-    const me = localStorage.getItem("currentUser");
-
-    const filtered = data.filter(
-      x =>
-        (x.From === me && x.To === currentChatUser) ||
-        (x.From === currentChatUser && x.To === me)
+  const box =
+    document.getElementById(
+      "chat-" + email
     );
 
-    const chatBox = document.getElementById("chatBox");
+  if (box) {
+    box.classList.add("hidden");
+    box.innerHTML = "";
+  }
 
-    chatBox.innerHTML = filtered.map(msg => `
-      <div class="chat-item ${msg.From === me ? "me" : ""}">
-        ${msg.Message}
-      </div>
-    `).join("");
-
-    chatBox.scrollTop = chatBox.scrollHeight;
-
-  } catch (err) {
-    console.error("Load chat gagal:", err);
+  if (chatInterval) {
+    clearInterval(chatInterval);
+    chatInterval = null;
   }
 }
-async function sendChat() {
-  const input = document.getElementById("chatInput");
+
+// ===================== LOAD CHAT =====================
+async function loadChat() {
+  try {
+    if (!currentChatUser) return;
+
+    window.chatCallback = function(data) {
+      renderChat(data);
+    };
+
+    const old =
+      document.getElementById("chatJsonp");
+
+    if (old) old.remove();
+
+    const script =
+      document.createElement("script");
+
+    script.id = "chatJsonp";
+
+    script.src =
+      `${SHEET_API}?type=chat&callback=chatCallback&t=${Date.now()}`;
+
+    document.body.appendChild(script);
+
+  } catch (err) {
+    console.error(err);
+  }
+}
+// ===================== SEND CHAT =====================
+// ===================== SEND CHAT =====================
+async function sendChat(email = currentChatUser) {
+  if (!email) return;
+
+  const input =
+    document.getElementById("chatInput-" + email);
+
+  if (!input) return;
+
   const msg = input.value.trim();
+  if (!msg) return;
 
-  if (!msg || !currentChatUser) return;
-
-  const from = localStorage.getItem("currentUser");
+  const from =
+    localStorage.getItem("currentUser");
 
   try {
-    await fetch(
-      `${SHEET_API}?type=sendChat&from=${encodeURIComponent(from)}&to=${encodeURIComponent(currentChatUser)}&message=${encodeURIComponent(msg)}`
-    );
+    const oldScript =
+      document.getElementById("sendJsonp");
 
-    input.value = "";
-    loadChat();
+    if (oldScript) oldScript.remove();
+
+    window.sendCallback = function(res) {
+      console.log("Chat terkirim:", res);
+
+      input.value = "";
+      loadChat();
+      input.focus();
+    };
+
+    const script =
+      document.createElement("script");
+
+    script.id = "sendJsonp";
+
+    script.src =
+      `${SHEET_API}?type=sendChat` +
+      `&from=${encodeURIComponent(from)}` +
+      `&to=${encodeURIComponent(email)}` +
+      `&message=${encodeURIComponent(msg)}` +
+      `&callback=sendCallback` +
+      `&t=${Date.now()}`;
+
+    document.body.appendChild(script);
 
   } catch (err) {
     console.error("Send chat gagal:", err);
   }
 }
 
+
+// ===================== RENDER CHAT =====================
+function renderChat(data) {
+  const me =
+    localStorage.getItem("currentUser");
+
+  if (!currentChatUser) return;
+
+  const filtered = data.filter(
+    x =>
+      (
+        String(x.From).trim() === me &&
+        String(x.To).trim() === currentChatUser
+      ) ||
+      (
+        String(x.From).trim() === currentChatUser &&
+        String(x.To).trim() === me
+      )
+  );
+
+  const chatBox =
+    document.getElementById(
+      "chatBox-" + currentChatUser
+    );
+
+  if (!chatBox) return;
+
+  chatBox.innerHTML = filtered.map(msg => `
+    <div class="chat-item ${
+      String(msg.From).trim() === me ? "me" : ""
+    }">
+      ${msg.Message}
+    </div>
+  `).join("");
+
+  chatBox.scrollTop =
+    chatBox.scrollHeight;
+}
 // ===================== SHOW DASHBOARD =====================
 async function showDashboard(user) {
   document.getElementById("loginPage").style.display = "none";
@@ -277,36 +559,65 @@ window.addEventListener("beforeunload", async () => {
     );
   }
 });
-function logout() {
-  showLoader(); // ✅ Tampilkan loader saat logout
+async function logout() {
+  showLoader();
 
-  setTimeout(() => {
-    // Tampilkan halaman login
-    document.getElementById("loginPage").style.display = "flex";
+  const currentUser = localStorage.getItem("currentUser");
 
-    // Sembunyikan halaman utama
-    document.querySelector("header").style.display = "none";
-    document.querySelector("main").style.display = "none";
+  try {
+    // update status ke Google Sheet
+    if (currentUser) {
+      await updateUserStatus(
+        currentUser,
+        "Offline",
+        "Logout"
+      );
+    }
 
-    // Sembunyikan semua report
-    document.getElementById("reportSection").style.display = "none";
-    document.getElementById("photoReportSection").style.display = "none"; // ✅ FIX UTAMA
+    // stop refresh user online
+    if (onlineInterval) {
+      clearInterval(onlineInterval);
+      onlineInterval = null;
+    }
 
-    // Reset input login
-    document.getElementById("loginEmail").value = "";
-    document.getElementById("loginPassword").value = "";
+    // tutup chat kalau terbuka
+    const chatPanel = document.getElementById("chatPanel");
+    if (chatPanel) {
+      chatPanel.classList.add("hidden");
+    }
 
-    // Hapus user aktif
-    localStorage.removeItem("currentUser");
-    localStorage.removeItem("currentJobPrefix"); // 🔥 Tambahan wajib
+    setTimeout(() => {
+      // tampilkan login
+      document.getElementById("loginPage").style.display = "flex";
 
-    // Kosongkan job number
-    document.getElementById("jobNumber").textContent = "";
+      // sembunyikan dashboard
+      document.querySelector("header").style.display = "none";
+      document.querySelector("main").style.display = "none";
 
-    hideLoader(); // Sembunyikan loader
-  }, 1000);
+      // sembunyikan report
+      document.getElementById("reportSection").style.display = "none";
+      document.getElementById("photoReportSection").style.display = "none";
+
+      // reset form login
+      document.getElementById("loginEmail").value = "";
+      document.getElementById("loginPassword").value = "";
+
+      // hapus session
+      localStorage.removeItem("currentUser");
+      localStorage.removeItem("currentJobPrefix");
+
+      // reset job number
+      const jobNumber = document.getElementById("jobNumber");
+      if (jobNumber) jobNumber.textContent = "";
+
+      hideLoader();
+    }, 700);
+
+  } catch (err) {
+    console.error("Logout gagal:", err);
+    hideLoader();
+  }
 }
-
 // ===================== TOGGLE PASSWORD =====================
 const togglePassword = document.getElementById("togglePassword");
 const passwordInput = document.getElementById("loginPassword");

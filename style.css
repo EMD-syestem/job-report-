@@ -921,6 +921,32 @@ main:hover {
   font-size: 14px;
 }
 
+*{
+  animation: none !important;
+}
+
+.form-section::before,
+.form-section::after,
+.online-area::before,
+.chart-box::before,
+.chart-box::after{
+  content: none !important;
+  display: none !important;
+}
+
+/* matikan hover lift */
+main:hover,
+.form-section:hover,
+.chart-box:hover,
+.slide-btn:hover{
+  transform: none !important;
+}
+
+/* matikan transisi global */
+*{
+  transition: none !important;
+}
+
 /* ====================================================
    LAYOUT KIRI (FORM) & KANAN (USER ONLINE)
 ==================================================== */
@@ -936,134 +962,341 @@ main:hover {
 }
 
 /* ====================================================
-   USER ONLINE (KANAN)
+   USER ONLINE AREA
 ==================================================== */
-.online-area {
-  position: relative;
-  flex: 0.8; /* 🔥 DIPERKECIL */
-  min-width: 220px;
+.online-area{
+  position:relative;
+  flex:.85;
+  min-width:260px;
+  max-width:380px;
 
-  background: rgba(255, 255, 255, 0.65);
-  backdrop-filter: blur(14px);
-  border: 1px solid rgba(200, 220, 255, 0.6);
-  border-radius: 18px;
+  padding:22px;
+  border-radius:22px;
 
-  padding: 25px;
+  background:rgba(255,255,255,.55);
+  backdrop-filter:blur(20px);
+  -webkit-backdrop-filter:blur(20px);
 
-  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.07),
-              0 0 12px rgba(140, 180, 255, 0.25);
+  border:1px solid rgba(255,255,255,.45);
 
-  display: flex;
-  flex-direction: column;
-  transition: 0.45s ease;
+  box-shadow:
+    0 10px 30px rgba(0,0,0,.08),
+    inset 0 1px 0 rgba(255,255,255,.55);
+
+  display:flex;
+  flex-direction:column;
 }
 
-.online-area::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: -120%;
-  width: 120%;
-  height: 100%;
-  background: linear-gradient(
-    120deg,
-    rgba(255, 255, 255, 0.1),
-    rgba(180, 210, 255, 0.2),
-    rgba(255, 255, 255, 0.1)
+/* ====================================================
+   HEADER
+==================================================== */
+.online-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+
+  margin-bottom:18px;
+  padding-bottom:12px;
+
+  font-weight:700;
+  font-size:15px;
+  color:#0f3d91;
+
+  border-bottom:1px solid rgba(120,160,255,.25);
+}
+
+/* ====================================================
+   LIST
+==================================================== */
+#onlineUsers{
+  flex:1;
+  overflow-y:auto;
+  padding-right:6px;
+}
+
+#onlineUsers::-webkit-scrollbar{
+  width:6px;
+}
+
+#onlineUsers::-webkit-scrollbar-thumb{
+  background:#c9d8ff;
+  border-radius:20px;
+}
+
+
+/* ====================================================
+   USER CARD
+==================================================== */
+.online-wrap{
+  margin-bottom:14px;
+}
+
+.online-user{
+  display:flex;
+  align-items:center;
+  gap:12px;
+
+  padding:12px;
+  border-radius:18px;
+
+  background:rgba(255,255,255,.72);
+  border:1px solid rgba(255,255,255,.55);
+
+  cursor:pointer;
+  transition:.25s;
+}
+
+.online-user:hover{
+  transform:translateY(-2px);
+  background:white;
+
+  box-shadow:
+    0 12px 25px rgba(40,90,255,.12);
+}
+
+.online-user:active{
+  transform:scale(.98);
+}
+
+.online-user img{
+  width:46px;
+  height:46px;
+  border-radius:50%;
+  object-fit:cover;
+  border:2px solid white;
+  box-shadow:0 4px 12px rgba(0,0,0,.08);
+}
+
+.online-user-info{
+  flex:1;
+  min-width:0;
+}
+
+.online-user-name{
+  font-weight:700;
+  color:#0f172a;
+  font-size:14px;
+}
+
+.online-user-loc{
+  font-size:12px;
+  color:#64748b;
+  margin-top:2px;
+}
+
+.online-dot{
+  width:10px;
+  height:10px;
+  border-radius:50%;
+  background:#22c55e;
+  box-shadow:0 0 10px #22c55e;
+}
+
+
+/* ====================================================
+   CHAT PANEL
+==================================================== */
+.inline-chat{
+  margin-top:10px;
+  border-radius:18px;
+  overflow:hidden;
+
+  background:rgba(255,255,255,.78);
+  backdrop-filter:blur(20px);
+
+  border:1px solid rgba(255,255,255,.55);
+
+  box-shadow:
+    0 15px 30px rgba(0,0,0,.08),
+    0 0 20px rgba(50,120,255,.08);
+
+  animation:chatOpen .25s ease;
+}
+
+@keyframes chatOpen{
+  from{
+    opacity:0;
+    transform:translateY(-8px);
+  }
+  to{
+    opacity:1;
+    transform:translateY(0);
+  }
+}
+
+
+/* ====================================================
+   CHAT HEADER
+==================================================== */
+.inline-chat-header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+
+  padding:14px 16px;
+  font-weight:700;
+  color:#0f3d91;
+
+  background:linear-gradient(135deg,#ffffff,#eaf2ff);
+  border-bottom:1px solid rgba(180,210,255,.4);
+}
+
+.inline-chat-header button{
+  width:32px;
+  height:32px;
+  border:none;
+  border-radius:50%;
+  cursor:pointer;
+
+  background:white;
+  color:#1d4ed8;
+  font-weight:bold;
+
+  transition:.2s;
+}
+
+.inline-chat-header button:hover{
+  transform:scale(1.1);
+}
+
+
+/* ====================================================
+   CHAT BODY
+==================================================== */
+.inline-chat-box{
+  height:220px;
+  overflow-y:auto;
+  padding:14px;
+
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+
+  background:linear-gradient(
+    to bottom,
+    rgba(248,251,255,.95),
+    rgba(239,246,255,.85)
   );
-  transition: transform 0.6s ease;
 }
 
-.online-area:hover::before {
-  transform: translateX(120%);
+.inline-chat-box::-webkit-scrollbar{
+  width:5px;
 }
 
-/* header */
-.online-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-
-  font-weight: 700;
-  color: #143f85;
-
-  margin-bottom: 15px;
-  padding-bottom: 8px;
-
-  border-bottom: 2px solid rgba(90, 150, 255, 0.6);
+.inline-chat-box::-webkit-scrollbar-thumb{
+  background:#c8d8ff;
+  border-radius:20px;
 }
 
-/* list user */
-#onlineUsers {
-  overflow-y: auto;
-  flex: 1;
-  max-height: 400px;
+
+/* ====================================================
+   MESSAGE
+==================================================== */
+.chat-item{
+  max-width:78%;
+  padding:10px 14px;
+  border-radius:16px;
+
+  font-size:13px;
+  line-height:1.5;
+
+  word-break:break-word;
+  white-space:pre-wrap;
+
+  background:white;
+  color:#1e293b;
+
+  box-shadow:0 4px 10px rgba(0,0,0,.06);
 }
 
-/* item user */
-.user-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+.chat-item.me{
+  margin-left:auto;
+  color:white;
 
-  padding: 8px 10px;
-  border-radius: 10px;
+  background:linear-gradient(
+    135deg,
+    #3b82f6,
+    #2563eb
+  );
 
-  background: rgba(255, 255, 255, 0.6);
-  margin-bottom: 8px;
-
-  font-size: 0.9em;
+  box-shadow:
+    0 8px 18px rgba(37,99,235,.25);
 }
 
-/* dot */
-.user-dot {
-  width: 8px;
-  height: 8px;
-  background: #22c55e;
-  border-radius: 50%;
-}
-.online-user {
-  display: flex;
-  align-items: center;
-  gap: 10px;
 
-  padding: 10px;
-  border-radius: 12px;
-  margin-bottom: 10px;
+/* ====================================================
+   INPUT AREA
+==================================================== */
+.inline-chat-input{
+  padding:12px;
+  background:white;
+  border-top:1px solid #e5e7eb;
 
-  background: rgba(255,255,255,0.7);
+  display:grid;
+  grid-template-columns:1fr auto auto auto;
+  gap:8px;
+  align-items:center;
 }
 
-.online-user img {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  object-fit: cover;
+.inline-chat-input input{
+  width:100%;
+  height:42px;
+  padding:0 14px;
+
+  border:none;
+  outline:none;
+  border-radius:12px;
+
+  background:#f1f5f9;
+  font-size:13px;
 }
 
-.online-user-info {
-  flex: 1;
+.inline-chat-input input:focus{
+  background:white;
+  box-shadow:0 0 0 2px #bfdbfe;
 }
 
-.online-user-name {
-  font-weight: 600;
-  font-size: 0.95em;
+
+/* BUTTON */
+.inline-chat-input button{
+  height:42px;
+  padding:0 14px;
+
+  border:none;
+  border-radius:12px;
+  cursor:pointer;
+  font-weight:600;
+  transition:.2s;
 }
 
-.online-user-loc {
-  font-size: 0.8em;
-  opacity: 0.7;
+.inline-chat-input button:hover{
+  transform:translateY(-1px);
 }
 
-.online-dot {
-  width: 8px;
-  height: 8px;
-  background: #22c55e;
-  border-radius: 50%;
+/* kirim */
+.inline-chat-input button:nth-of-type(1){
+  background:#2563eb;
+  color:white;
 }
-.hidden {
-  display: none !important;
+
+/* batal */
+.inline-chat-input button:nth-of-type(2){
+  background:#e2e8f0;
+  color:#334155;
 }
+
+/* hapus */
+.inline-chat-input button:nth-of-type(3){
+  background:#ef4444;
+  color:white;
+}
+
+
+/* hidden */
+.hidden{
+  display:none !important;
+}
+
 /* ====================================================
    GRID
 ==================================================== */
