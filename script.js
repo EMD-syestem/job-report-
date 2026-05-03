@@ -1,6 +1,6 @@
 /// ===================== LOGIN SECTION (GOOGLE SHEET) =====================
 const SHEET_API =
-  "https://script.google.com/macros/s/AKfycbyiK-XS0jw42Fjce7viEO5PFoVi4sieqsq0ouekpZKNQMhdj4IjZGKYaYPkbMOeuzNx8Q/exec";
+  "https://script.google.com/macros/s/AKfycbyi4bRXw8q-9ggnvPNr89HrhYTGfU4YdioAD5HTr0NwNbM0f8PktjQWecyQQt-9xl90Sg/exec";
 
 let users = [];
 let onlineInterval = null;
@@ -67,40 +67,52 @@ async function loadOnlineUsers() {
       // JANGAN render ulang kalau chat sedang dibuka
       // supaya textbox tidak hilang focus
       // ==================================================
-      if (!openedChatEmail) {
-        onlineUsersBox.innerHTML = online.map(user => `
-          <div class="online-wrap">
+     if (!openedChatEmail) {
+  onlineUsersBox.innerHTML = online.map(user => {
 
-            <div
-              class="online-user"
-              onclick="openChat('${user.Email}','${user.Nama}')"
-            >
-              <img src="${
-                user.Foto ||
-                "https://cdn-icons-png.flaticon.com/512/149/149071.png"
-              }">
+    const lastChat = (user.Chat || "")
+      .split("\n")
+      .slice(-1)[0]
+      .replace(/\[.*?\]\s*/, "");
 
-              <div class="online-user-info">
-                <div class="online-user-name">
-                  ${user.Nama || "-"}
-                </div>
+    return `
+      <div class="online-wrap">
 
-                <div class="online-user-loc">
-                  ${user.Lokasi || "-"}
-                </div>
-              </div>
+        <div
+          class="online-user"
+          onclick="openChat('${user.Email}','${user.Nama}')"
+        >
+          <img src="${
+            user.Foto ||
+            "https://cdn-icons-png.flaticon.com/512/149/149071.png"
+          }">
 
-              <div class="online-dot"></div>
+          <div class="online-user-info">
+
+            <div class="online-user-name">
+              ${user.Nama || "-"}
             </div>
 
-            <div
-              id="chat-${user.Email}"
-              class="inline-chat hidden">
+            <div class="online-user-loc">
+              ${user.Lokasi || "-"}
+            </div>
+
+            <!-- 🔥 TAMBAHAN -->
+            <div class="online-user-chat">
+              ${lastChat}
             </div>
 
           </div>
-        `).join("");
-      }
+
+          <div class="online-dot"></div>
+        </div>
+
+        <div id="chat-${user.Email}" class="inline-chat hidden"></div>
+
+      </div>
+    `;
+  }).join("");
+}
 
       // ==================================================
       // kalau chat sedang dibuka, update count saja
@@ -119,38 +131,45 @@ async function loadOnlineUsers() {
 
           // kalau DOM chat belum ada → buat ulang
           if (!chatBox) {
-            onlineUsersBox.innerHTML = online.map(user => `
-              <div class="online-wrap">
+           onlineUsersBox.innerHTML = online.map(user => `
+  <div class="online-wrap">
 
-                <div
-                  class="online-user"
-                  onclick="openChat('${user.Email}','${user.Nama}')"
-                >
-                  <img src="${
-                    user.Foto ||
-                    "https://cdn-icons-png.flaticon.com/512/149/149071.png"
-                  }">
+    <div
+      class="online-user"
+      onclick="openChat('${user.Email}','${user.Nama}')"
+    >
+      <img src="${
+        user.Foto ||
+        "https://cdn-icons-png.flaticon.com/512/149/149071.png"
+      }">
 
-                  <div class="online-user-info">
-                    <div class="online-user-name">
-                      ${user.Nama || "-"}
-                    </div>
+      <div class="online-user-info">
 
-                    <div class="online-user-loc">
-                      ${user.Lokasi || "-"}
-                    </div>
-                  </div>
+        <div class="online-user-name">
+          ${user.Nama || "-"}
+        </div>
 
-                  <div class="online-dot"></div>
-                </div>
+        <div class="online-user-loc">
+          ${user.Lokasi || "-"}
+        </div>
 
-                <div
-                  id="chat-${user.Email}"
-                  class="inline-chat hidden">
-                </div>
+        <!-- 🔥 TAMBAHAN CHAT STATUS -->
+        <div class="online-user-chat">
+         ${user.Chat 
+  ? user.Chat.split("\n").slice(-1)[0].replace(/\[.*?\]\s*/, "")
+  : ""
+}
+        </div>
 
-              </div>
-            `).join("");
+      </div>
+
+      <div class="online-dot"></div>
+    </div>
+
+    <div id="chat-${user.Email}" class="inline-chat hidden"></div>
+
+  </div>
+`).join("");
 
             openChat(
               activeUser.Email,
@@ -193,22 +212,18 @@ function openChat(email, nama, reopen = false) {
   currentChatUser = email;
 
   // tutup panel lain TANPA hapus isi
-  document
-    .querySelectorAll(".inline-chat")
-    .forEach(el => {
-      if (el.id !== "chat-" + email) {
-        el.classList.add("hidden");
-      }
-    });
+  document.querySelectorAll(".inline-chat").forEach(el => {
+    if (el.id !== "chat-" + email) {
+      el.classList.add("hidden");
+    }
+  });
 
-  const chatBox =
-    document.getElementById("chat-" + email);
-
+  const chatBox = document.getElementById("chat-" + email);
   if (!chatBox) return;
 
   chatBox.classList.remove("hidden");
 
-  // hanya buat panel kalau belum ada
+  // hanya buat UI kalau belum ada
   if (!chatBox.innerHTML.trim()) {
     chatBox.innerHTML = `
       <div class="inline-chat-header">
@@ -219,34 +234,25 @@ function openChat(email, nama, reopen = false) {
         </button>
       </div>
 
-      <div
-        id="chatBox-${email}"
-        class="inline-chat-box">
-        <div class="chat-messages">
-        </div>
+      <div id="chatBox-${email}" class="inline-chat-box">
+        <div class="chat-messages"></div>
+
+        <!-- TEXTAREA INPUT -->
         <textarea
           id="chatInput-${email}"
           class="chat-textarea"
           placeholder="Ketik pesan..."
           onkeydown="
-            if(event.key==='Enter'){
-              sendChat('${email}')
+            if(event.key === 'Enter' && !event.shiftKey){
+              event.preventDefault();
+              sendChat('${email}');
             }
           "
         ></textarea>
       </div>
 
+      <!-- BUTTON PANEL -->
       <div class="inline-chat-input">
-        <input
-          id="chatInput-${email}"
-          type="text"
-          placeholder="Ketik pesan..."
-          onkeydown="
-            if(event.key==='Enter'){
-              sendChat('${email}')
-            }
-          "
-        >
 
         <button onclick="sendChat('${email}')">
           Kirim
@@ -259,17 +265,14 @@ function openChat(email, nama, reopen = false) {
         <button onclick="clearChat('${email}')">
           Hapus
         </button>
+
       </div>
     `;
   }
 
-  // fokus ke textbox
+  // fokus ke textarea
   setTimeout(() => {
-    const input =
-      document.getElementById(
-        "chatInput-" + email
-      );
-
+    const input = document.getElementById("chatInput-" + email);
     if (input) input.focus();
   }, 100);
 
@@ -279,10 +282,8 @@ function openChat(email, nama, reopen = false) {
   // auto refresh
   if (chatInterval) clearInterval(chatInterval);
 
-  chatInterval =
-    setInterval(loadChat, 3000);
+  chatInterval = setInterval(loadChat, 3000);
 }
-
 // ===================== CLOSE CHAT =====================
 function closeChat(email) {
   openedChatEmail = null;
@@ -305,34 +306,19 @@ function closeChat(email) {
 }
 
 // ===================== LOAD CHAT =====================
-async function loadChat() {
-  try {
-    if (!currentChatUser) return;
+async function loadChatFeed() {
+  window.feedCallback = function(data) {
+    renderFeed(data);
+  };
 
-    window.chatCallback = function(data) {
-      renderChat(data);
-    };
+  const old = document.getElementById("feedJsonp");
+  if (old) old.remove();
 
-    const old =
-      document.getElementById("chatJsonp");
-
-    if (old) old.remove();
-
-    const script =
-      document.createElement("script");
-
-    script.id = "chatJsonp";
-
-    script.src =
-      `${SHEET_API}?type=chat&callback=chatCallback&t=${Date.now()}`;
-
-    document.body.appendChild(script);
-
-  } catch (err) {
-    console.error(err);
-  }
+  const script = document.createElement("script");
+  script.id = "feedJsonp";
+  script.src = `${SHEET_API}?type=feed&callback=feedCallback&t=${Date.now()}`;
+  document.body.appendChild(script);
 }
-// ===================== SEND CHAT =====================
 // ===================== SEND CHAT =====================
 async function sendChat(email = currentChatUser) {
   if (!email) return;
@@ -346,7 +332,7 @@ async function sendChat(email = currentChatUser) {
   if (!msg) return;
 
   const from =
-    localStorage.getItem("currentUser");
+  localStorage.getItem("currentUser").toLowerCase();
 
   try {
     const oldScript =
@@ -368,12 +354,12 @@ async function sendChat(email = currentChatUser) {
     script.id = "sendJsonp";
 
     script.src =
-      `${SHEET_API}?type=sendChat` +
-      `&from=${encodeURIComponent(from)}` +
-      `&to=${encodeURIComponent(email)}` +
-      `&message=${encodeURIComponent(msg)}` +
-      `&callback=sendCallback` +
-      `&t=${Date.now()}`;
+  `${SHEET_API}?type=sendChat` +
+  `&from=${encodeURIComponent(from)}` +
+  `&to=${encodeURIComponent(email)}` +
+  `&message=${encodeURIComponent(msg)}` +
+  `&callback=sendCallback` +
+  `&t=${Date.now()}`;
 
     document.body.appendChild(script);
 
@@ -382,7 +368,10 @@ async function sendChat(email = currentChatUser) {
   }
 }
 
-
+function loadChat() {
+  console.log("reload chat...");
+  // ambil ulang data chat dari server / sheet
+}
 // ===================== RENDER CHAT =====================
 function renderChat(data) {
   const me =
@@ -457,7 +446,39 @@ async function showDashboard(user) {
     onlineInterval = setInterval(loadOnlineUsers, 5000);
   }
 }
+function renderFeed(data) {
 
+  const onlineUsersBox =
+    document.getElementById("onlineUsers");
+
+  if (!onlineUsersBox) return;
+
+  let html = "";
+
+  data.slice(-20).reverse().forEach(item => {
+
+    const user = users.find(u =>
+      String(u.Email).toLowerCase() === String(item.from).toLowerCase()
+    );
+
+    const foto =
+      user?.Foto ||
+      "https://cdn-icons-png.flaticon.com/512/149/149071.png";
+
+    html += `
+      <div class="feed-item">
+        <img src="${foto}" class="feed-avatar">
+
+        <div class="feed-text">
+          <b>${item.from}</b><br>
+          ${item.message}
+        </div>
+      </div>
+    `;
+  });
+
+  onlineUsersBox.innerHTML = html;
+}
 
 // ===================== SHOW LOGIN =====================
 function showLoginPage() {

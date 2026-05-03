@@ -1091,7 +1091,20 @@ main:hover,
   background:#22c55e;
   box-shadow:0 0 10px #22c55e;
 }
+.feed-item {
+  display: flex;
+  gap: 10px;
+  margin: 8px 0;
+  padding: 6px;
+  border-radius: 8px;
+  background: rgba(255,255,255,0.1);
+}
 
+.feed-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+}
 
 /* ====================================================
    CHAT PANEL
@@ -1297,6 +1310,30 @@ main:hover,
   display:none !important;
 }
 
+.online-user-chat {
+  font-size: 12px;
+  color: #666;
+  margin-top: 4px;
+
+  /* 🔥 BIAR BISA TURUN KE BAWAH */
+  white-space: normal;
+  word-break: break-word;
+
+  /* HAPUS INI */
+  /* overflow: hidden; */
+  /* text-overflow: ellipsis; */
+
+  line-height: 1.4;
+}
+
+.online-user {
+  align-items: flex-start; /* biar teks bisa turun */
+}
+
+.online-user-info {
+  display: flex;
+  flex-direction: column;
+}
 /* ====================================================
    GRID
 ==================================================== */
