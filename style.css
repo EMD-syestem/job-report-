@@ -1334,6 +1334,14 @@ main:hover,
   display: flex;
   flex-direction: column;
 }
+.online-user.disabled {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.online-user.clickable {
+  cursor: pointer;
+}
 /* ====================================================
    GRID
 ==================================================== */

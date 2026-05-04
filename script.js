@@ -10,7 +10,6 @@ let chatInterval = null;
 /* chat yang sedang dibuka */
 let openedChatEmail = null;
 
-
 // ===================== LOAD USER =====================
 async function loadUsers() {
   try {
@@ -25,7 +24,9 @@ async function loadUsers() {
 async function updateUserStatus(email, status, note = "") {
   try {
     await fetch(
-      `${SHEET_API}?type=status&email=${encodeURIComponent(email)}&status=${encodeURIComponent(status)}&note=${encodeURIComponent(note)}`
+      `${SHEET_API}?type=status&email=${encodeURIComponent(
+        email
+      )}&status=${encodeURIComponent(status)}&note=${encodeURIComponent(note)}`
     );
   } catch (err) {
     console.error("Update status gagal:", err);
@@ -37,14 +38,12 @@ async function loadOnlineUsers() {
   try {
     window.userCallback = function (data) {
       const online = data.filter(
-        x => String(x.Status || "").toLowerCase() === "online"
+        (x) => String(x.Status || "").toLowerCase() === "online"
       );
 
-      const onlineUsersBox =
-        document.getElementById("onlineUsers");
+      const onlineUsersBox = document.getElementById("onlineUsers");
 
-      const onlineCount =
-        document.getElementById("onlineCount");
+      const onlineCount = document.getElementById("onlineCount");
 
       if (!onlineUsersBox || !onlineCount) return;
 
@@ -53,9 +52,7 @@ async function loadOnlineUsers() {
 
       // cek apakah chat yg sedang dibuka masih online
       if (openedChatEmail) {
-        const stillOnline = online.some(
-          x => x.Email === openedChatEmail
-        );
+        const stillOnline = online.some((x) => x.Email === openedChatEmail);
 
         // kalau user yg diajak chat offline → tutup chat
         if (!stillOnline) {
@@ -68,7 +65,13 @@ async function loadOnlineUsers() {
       // supaya textbox tidak hilang focus
       // ==================================================
      if (!openedChatEmail) {
+
+  const me = (localStorage.getItem("currentUser") || "").toLowerCase();
+
   onlineUsersBox.innerHTML = online.map(user => {
+
+    const isMe =
+      String(user.Email || "").toLowerCase() === me;
 
     const lastChat = (user.Chat || "")
       .split("\n")
@@ -79,8 +82,8 @@ async function loadOnlineUsers() {
       <div class="online-wrap">
 
         <div
-          class="online-user"
-          onclick="openChat('${user.Email}','${user.Nama}')"
+          class="online-user ${isMe ? 'clickable' : 'disabled'}"
+          ${isMe ? `onclick="openChat('${user.Email}','${user.Nama}')"` : ""}
         >
           <img src="${
             user.Foto ||
@@ -97,7 +100,6 @@ async function loadOnlineUsers() {
               ${user.Lokasi || "-"}
             </div>
 
-            <!-- 🔥 TAMBAHAN -->
             <div class="online-user-chat">
               ${lastChat}
             </div>
@@ -115,92 +117,94 @@ async function loadOnlineUsers() {
 }
 
       // ==================================================
-      // kalau chat sedang dibuka, update count saja
-      // tidak redraw DOM
-      // ==================================================
-      if (openedChatEmail) {
-        const activeUser = online.find(
-          x => x.Email === openedChatEmail
-        );
+// kalau chat sedang dibuka, update count saja
+// tidak redraw DOM
+// ==================================================
+if (openedChatEmail) {
+  const activeUser = online.find(
+    (x) => x.Email === openedChatEmail
+  );
 
-        if (activeUser) {
-          const chatBox =
-            document.getElementById(
-              "chat-" + activeUser.Email
-            );
+  if (activeUser) {
+    const chatBox = document.getElementById(
+      "chat-" + activeUser.Email
+    );
 
-          // kalau DOM chat belum ada → buat ulang
-          if (!chatBox) {
-           onlineUsersBox.innerHTML = online.map(user => `
-  <div class="online-wrap">
+    // kalau DOM chat belum ada → buat ulang
+    if (!chatBox) {
 
-    <div
-      class="online-user"
-      onclick="openChat('${user.Email}','${user.Nama}')"
-    >
-      <img src="${
-        user.Foto ||
-        "https://cdn-icons-png.flaticon.com/512/149/149071.png"
-      }">
+      const me = (localStorage.getItem("currentUser") || "").toLowerCase();
 
-      <div class="online-user-info">
+      onlineUsersBox.innerHTML = online.map(user => {
 
-        <div class="online-user-name">
-          ${user.Nama || "-"}
-        </div>
+        const isMe =
+          String(user.Email || "").toLowerCase() === me;
 
-        <div class="online-user-loc">
-          ${user.Lokasi || "-"}
-        </div>
+        const lastChat = (user.Chat || "")
+          .split("\n")
+          .slice(-1)[0]
+          .replace(/\[.*?\]\s*/, "");
 
-        <!-- 🔥 TAMBAHAN CHAT STATUS -->
-        <div class="online-user-chat">
-         ${user.Chat 
-  ? user.Chat.split("\n").slice(-1)[0].replace(/\[.*?\]\s*/, "")
-  : ""
+        return `
+          <div class="online-wrap">
+
+            <div
+              class="online-user ${isMe ? 'clickable' : 'disabled'}"
+              ${isMe ? `onclick="openChat('${user.Email}','${user.Nama}')"` : ""}
+            >
+              <img src="${
+                user.Foto ||
+                "https://cdn-icons-png.flaticon.com/512/149/149071.png"
+              }">
+
+              <div class="online-user-info">
+
+                <div class="online-user-name">
+                  ${user.Nama || "-"}
+                </div>
+
+                <div class="online-user-loc">
+                  ${user.Lokasi || "-"}
+                </div>
+
+                <div class="online-user-chat">
+                  ${lastChat}
+                </div>
+
+              </div>
+
+              <div class="online-dot"></div>
+            </div>
+
+            <div id="chat-${user.Email}" class="inline-chat hidden"></div>
+
+          </div>
+        `;
+      }).join("");
+
+      openChat(
+        activeUser.Email,
+        activeUser.Nama,
+        true
+      );
+    }
+  }
 }
-        </div>
-
-      </div>
-
-      <div class="online-dot"></div>
-    </div>
-
-    <div id="chat-${user.Email}" class="inline-chat hidden"></div>
-
-  </div>
-`).join("");
-
-            openChat(
-              activeUser.Email,
-              activeUser.Nama,
-              true
-            );
-          }
-        }
-      }
     };
 
-    const old =
-      document.getElementById("userJsonp");
+    const old = document.getElementById("userJsonp");
 
     if (old) old.remove();
 
-    const script =
-      document.createElement("script");
+    const script = document.createElement("script");
 
     script.id = "userJsonp";
 
-    script.src =
-      `${SHEET_API}?callback=userCallback&t=${Date.now()}`;
+    script.src = `${SHEET_API}?callback=userCallback&t=${Date.now()}`;
 
     document.body.appendChild(script);
-
   } catch (err) {
-    console.error(
-      "Load online user gagal:",
-      err
-    );
+    console.error("Load online user gagal:", err);
   }
 }
 // ===================== OPEN CHAT =====================
@@ -212,7 +216,7 @@ function openChat(email, nama, reopen = false) {
   currentChatUser = email;
 
   // tutup panel lain TANPA hapus isi
-  document.querySelectorAll(".inline-chat").forEach(el => {
+  document.querySelectorAll(".inline-chat").forEach((el) => {
     if (el.id !== "chat-" + email) {
       el.classList.add("hidden");
     }
@@ -289,10 +293,7 @@ function closeChat(email) {
   openedChatEmail = null;
   currentChatUser = null;
 
-  const box =
-    document.getElementById(
-      "chat-" + email
-    );
+  const box = document.getElementById("chat-" + email);
 
   if (box) {
     box.classList.add("hidden");
@@ -307,7 +308,7 @@ function closeChat(email) {
 
 // ===================== LOAD CHAT =====================
 async function loadChatFeed() {
-  window.feedCallback = function(data) {
+  window.feedCallback = function (data) {
     renderFeed(data);
   };
 
@@ -323,24 +324,21 @@ async function loadChatFeed() {
 async function sendChat(email = currentChatUser) {
   if (!email) return;
 
-  const input =
-    document.getElementById("chatInput-" + email);
+  const input = document.getElementById("chatInput-" + email);
 
   if (!input) return;
 
   const msg = input.value.trim();
   if (!msg) return;
 
-  const from =
-  localStorage.getItem("currentUser").toLowerCase();
+  const from = localStorage.getItem("currentUser").toLowerCase();
 
   try {
-    const oldScript =
-      document.getElementById("sendJsonp");
+    const oldScript = document.getElementById("sendJsonp");
 
     if (oldScript) oldScript.remove();
 
-    window.sendCallback = function(res) {
+    window.sendCallback = function (res) {
       console.log("Chat terkirim:", res);
 
       input.value = "";
@@ -348,21 +346,19 @@ async function sendChat(email = currentChatUser) {
       input.focus();
     };
 
-    const script =
-      document.createElement("script");
+    const script = document.createElement("script");
 
     script.id = "sendJsonp";
 
     script.src =
-  `${SHEET_API}?type=sendChat` +
-  `&from=${encodeURIComponent(from)}` +
-  `&to=${encodeURIComponent(email)}` +
-  `&message=${encodeURIComponent(msg)}` +
-  `&callback=sendCallback` +
-  `&t=${Date.now()}`;
+      `${SHEET_API}?type=sendChat` +
+      `&from=${encodeURIComponent(from)}` +
+      `&to=${encodeURIComponent(email)}` +
+      `&message=${encodeURIComponent(msg)}` +
+      `&callback=sendCallback` +
+      `&t=${Date.now()}`;
 
     document.body.appendChild(script);
-
   } catch (err) {
     console.error("Send chat gagal:", err);
   }
@@ -374,40 +370,32 @@ function loadChat() {
 }
 // ===================== RENDER CHAT =====================
 function renderChat(data) {
-  const me =
-    localStorage.getItem("currentUser");
+  const me = localStorage.getItem("currentUser");
 
   if (!currentChatUser) return;
 
   const filtered = data.filter(
-    x =>
-      (
-        String(x.From).trim() === me &&
-        String(x.To).trim() === currentChatUser
-      ) ||
-      (
-        String(x.From).trim() === currentChatUser &&
-        String(x.To).trim() === me
-      )
+    (x) =>
+      (String(x.From).trim() === me &&
+        String(x.To).trim() === currentChatUser) ||
+      (String(x.From).trim() === currentChatUser && String(x.To).trim() === me)
   );
 
-  const chatBox =
-    document.getElementById(
-      "chatBox-" + currentChatUser
-    );
+  const chatBox = document.getElementById("chatBox-" + currentChatUser);
 
   if (!chatBox) return;
 
-  chatBox.innerHTML = filtered.map(msg => `
-    <div class="chat-item ${
-      String(msg.From).trim() === me ? "me" : ""
-    }">
+  chatBox.innerHTML = filtered
+    .map(
+      (msg) => `
+    <div class="chat-item ${String(msg.From).trim() === me ? "me" : ""}">
       ${msg.Message}
     </div>
-  `).join("");
+  `
+    )
+    .join("");
 
-  chatBox.scrollTop =
-    chatBox.scrollHeight;
+  chatBox.scrollTop = chatBox.scrollHeight;
 }
 // ===================== SHOW DASHBOARD =====================
 async function showDashboard(user) {
@@ -417,24 +405,24 @@ async function showDashboard(user) {
 
   // tanggal
   const now = new Date();
-  document.getElementById("current-date").textContent =
-    now.toLocaleDateString("id-ID", {
+  document.getElementById("current-date").textContent = now.toLocaleDateString(
+    "id-ID",
+    {
       weekday: "long",
       year: "numeric",
       month: "long",
       day: "numeric"
-    });
+    }
+  );
 
   // foto + nama
   const userInfoImg = document.querySelector(".user-info img");
   const userInfoText = document.querySelector(".user-info span");
 
   userInfoImg.src =
-    user.Foto ||
-    "https://cdn-icons-png.flaticon.com/512/149/149071.png";
+    user.Foto || "https://cdn-icons-png.flaticon.com/512/149/149071.png";
 
-  userInfoText.textContent =
-    user.Nama || user.Email.split("@")[0];
+  userInfoText.textContent = user.Nama || user.Email.split("@")[0];
 
   // load dashboard
   showDashboardMaintenance();
@@ -447,25 +435,24 @@ async function showDashboard(user) {
   }
 }
 function renderFeed(data) {
-
-  const onlineUsersBox =
-    document.getElementById("onlineUsers");
+  const onlineUsersBox = document.getElementById("onlineUsers");
 
   if (!onlineUsersBox) return;
 
   let html = "";
 
-  data.slice(-20).reverse().forEach(item => {
+  data
+    .slice(-20)
+    .reverse()
+    .forEach((item) => {
+      const user = users.find(
+        (u) => String(u.Email).toLowerCase() === String(item.from).toLowerCase()
+      );
 
-    const user = users.find(u =>
-      String(u.Email).toLowerCase() === String(item.from).toLowerCase()
-    );
+      const foto =
+        user?.Foto || "https://cdn-icons-png.flaticon.com/512/149/149071.png";
 
-    const foto =
-      user?.Foto ||
-      "https://cdn-icons-png.flaticon.com/512/149/149071.png";
-
-    html += `
+      html += `
       <div class="feed-item">
         <img src="${foto}" class="feed-avatar">
 
@@ -475,7 +462,7 @@ function renderFeed(data) {
         </div>
       </div>
     `;
-  });
+    });
 
   onlineUsersBox.innerHTML = html;
 }
@@ -486,7 +473,6 @@ function showLoginPage() {
   document.querySelector("main").style.display = "none";
   document.getElementById("loginPage").style.display = "flex";
 }
-
 
 // ===================== LOGIN =====================
 async function login() {
@@ -502,9 +488,8 @@ async function login() {
     }
 
     const user = users.find(
-      u =>
-        String(u.Email).trim() === email &&
-        String(u.Password).trim() === pass
+      (u) =>
+        String(u.Email).trim() === email && String(u.Password).trim() === pass
     );
 
     if (!user) {
@@ -516,19 +501,11 @@ async function login() {
     err.textContent = "";
 
     localStorage.setItem("currentUser", user.Email);
-    localStorage.setItem(
-      "currentJobPrefix",
-      user.Lokasi || "UNKN"
-    );
+    localStorage.setItem("currentJobPrefix", user.Lokasi || "UNKN");
 
-    await updateUserStatus(
-      user.Email,
-      "Online",
-      "Login"
-    );
+    await updateUserStatus(user.Email, "Online", "Login");
 
     await showDashboard(user);
-
   } catch (error) {
     console.error(error);
     err.textContent = "❌ Gagal login";
@@ -536,7 +513,6 @@ async function login() {
 
   hideLoader();
 }
-
 
 // ===================== TAMPILAN AWAL =====================
 window.addEventListener("DOMContentLoaded", async () => {
@@ -548,9 +524,7 @@ window.addEventListener("DOMContentLoaded", async () => {
 
   if (!savedUser) return;
 
-  const user = users.find(
-    u => String(u.Email).trim() === savedUser
-  );
+  const user = users.find((u) => String(u.Email).trim() === savedUser);
 
   if (!user) {
     localStorage.removeItem("currentUser");
@@ -558,26 +532,17 @@ window.addEventListener("DOMContentLoaded", async () => {
     return;
   }
 
-  await updateUserStatus(
-    savedUser,
-    "Online",
-    "Auto Login"
-  );
+  await updateUserStatus(savedUser, "Online", "Auto Login");
 
   await showDashboard(user);
 });
-
 
 // ===================== TAB DITUTUP =====================
 window.addEventListener("beforeunload", async () => {
   const currentUser = localStorage.getItem("currentUser");
 
   if (currentUser) {
-    await updateUserStatus(
-      currentUser,
-      "Offline",
-      "Logout"
-    );
+    await updateUserStatus(currentUser, "Offline", "Logout");
   }
 });
 async function logout() {
@@ -588,11 +553,7 @@ async function logout() {
   try {
     // update status ke Google Sheet
     if (currentUser) {
-      await updateUserStatus(
-        currentUser,
-        "Offline",
-        "Logout"
-      );
+      await updateUserStatus(currentUser, "Offline", "Logout");
     }
 
     // stop refresh user online
@@ -633,7 +594,6 @@ async function logout() {
 
       hideLoader();
     }, 700);
-
   } catch (err) {
     console.error("Logout gagal:", err);
     hideLoader();
@@ -685,9 +645,7 @@ window.addEventListener("DOMContentLoaded", async () => {
   if (!savedUser) return;
 
   // cari user di database sheet
-  const user = users.find(
-    u => String(u.Email).trim() === savedUser
-  );
+  const user = users.find((u) => String(u.Email).trim() === savedUser);
 
   if (!user) {
     localStorage.removeItem("currentUser");
@@ -703,20 +661,14 @@ window.addEventListener("DOMContentLoaded", async () => {
   // foto user
   const userInfoImg = document.querySelector(".user-info img");
   userInfoImg.src =
-    user.Foto ||
-    "https://cdn-icons-png.flaticon.com/512/149/149071.png";
+    user.Foto || "https://cdn-icons-png.flaticon.com/512/149/149071.png";
 
   // nama user
   const userInfoText = document.querySelector(".user-info span");
-  userInfoText.textContent =
-    user.Nama || savedUser.split("@")[0];
+  userInfoText.textContent = user.Nama || savedUser.split("@")[0];
 
   // update status online lagi
-  await updateUserStatus(
-    savedUser,
-    "Online",
-    "Auto Login"
-  );
+  await updateUserStatus(savedUser, "Online", "Auto Login");
 
   // tampilkan dashboard
   showDashboardMaintenance();
