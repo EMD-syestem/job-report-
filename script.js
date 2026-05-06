@@ -2239,29 +2239,65 @@ function showDetailByLabel(label, selectedJob) {
     let match = false;
     // 🔥 MATCH BERDASARKAN DATA ASLI (BUKAN TEXT)
     if (selected === "dataretrieval") {
-      const yearMatch = label.match(/\b(20\d{2})\b/);
-      const labelYear = yearMatch ? parseInt(yearMatch[1]) : date.getFullYear();
+  const bulanMap = {
+    jan: 0,
+    januari: 0,
 
-      const cleanLabel = label.replace(/\b20\d{2}\b/, "").trim();
-      const labelDate = new Date(`${cleanLabel} ${labelYear}`);
+    feb: 1,
+    februari: 1,
 
-      console.log(
-        "📌 DATARETRIEVAL MATCH:",
-        "| Label:",
-        label,
-        "| Clean:",
-        cleanLabel,
-        "| LabelDate:",
-        labelDate
-      );
+    mar: 2,
+    maret: 2,
 
-      if (!isNaN(labelDate)) {
-        match =
-          date.getDate() === labelDate.getDate() &&
-          date.getMonth() === labelDate.getMonth() &&
-          date.getFullYear() === labelDate.getFullYear();
-      }
-    } else {
+    apr: 3,
+    april: 3,
+
+    mei: 4,
+
+    jun: 5,
+    juni: 5,
+
+    jul: 6,
+    juli: 6,
+
+    agu: 7,
+    agustus: 7,
+
+    sep: 8,
+    september: 8,
+
+    okt: 9,
+    oktober: 9,
+
+    nov: 10,
+    november: 10,
+
+    des: 11,
+    desember: 11
+  };
+
+  const parts = label.trim().split(/\s+/);
+
+  const day = parseInt(parts[0]);
+  const monthName = (parts[1] || "").toLowerCase();
+  const month = bulanMap[monthName];
+  const year = date.getFullYear();
+
+  console.log(
+    "📌 DATARETRIEVAL MATCH:",
+    "| Day:", day,
+    "| Month:", month,
+    "| Year:", year
+  );
+
+  if (!isNaN(day) && month !== undefined) {
+    match =
+      date.getDate() === day &&
+      date.getMonth() === month &&
+      date.getFullYear() === year;
+  }
+}   
+    else {
       const bulanMap = {
         jan: 0,
         january: 0,
